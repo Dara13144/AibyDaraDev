@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI ចុងក្រោយរបស់តារា Dev</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #050505;
+            --card-bg: #121212;
+            --text-main: #e0e0e0;
+            --accent-red: #8b0000;
+            --user-bubble: #1a3a5f;
+            --bot-bubble: #252525;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Kantumruy Pro', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            transition: background 5s ease;
+        }
+
+        /* Container Animation */
+        #app-wrapper {
+            width: 100%;
+            max-width: 420px;
+            height: 90vh;
+            background: var(--card-bg);
+            border-radius: 25px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #222;
+            box-shadow: 0 20px 60px rgba(0,0,0,1);
+            position: relative;
+            animation: appAppear 1.5s ease;
+        }
+
+        @keyframes appAppear {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Profile Header */
+        header {
+            padding: 20px;
+            text-align: center;
+            background: #181818;
+            border-bottom: 1px solid #222;
+            border-radius: 25px 25px 0 0;
+        }
+
+        .avatar {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            border: 2px solid #333;
+            filter: grayscale(100%);
+            object-fit: cover;
+            transition: 3s;
+        }
+
+        .name {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #fff;
+        }
+
+        .status {
+            font-size: 0.7rem;
+            color: #777;
+            margin-top: 4px;
+            transition: color 1s;
+        }
+
+        /* Chat Area */
+        #chat-area {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scrollbar-width: none;
+        }
+
+        #chat-area::-webkit-scrollbar { display: none; }
+
+        .bubble {
+            max-width: 80%;
+            padding: 12px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            animation: messageSlide 0.4s ease-out forwards;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .bot { background: var(--bot-bubble); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .user { background: var(--user-bubble); color: white; align-self: flex-end; border-bottom-right-radius: 4px; }
+
+        /* Input Bar */
+        .input-bar {
+            padding: 20px;
+            background: #181818;
+            display: flex;
+            gap: 10px;
+            border-radius: 0 0 25px 25px;
+        }
+
+        input {
+            flex: 1;
+            background: #000;
+            border: 1px solid #333;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 30px;
+            outline: none;
+        }
+
+        button {
+            background: var(--accent-red);
+            color: white;
+            border: none;
+            padding: 0 20px;
+            border-radius: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        button:hover { opacity: 0.8; }
+
+        /* Final Deletion Animation */
+        .system-gone {
+            filter: blur(25px);
+            opacity: 0;
+            transform: translateY(-50px);
+            pointer-events: none;
+            transition: all 4s ease-in;
+        }
+    </style>
+</head>
+<body>
+
+<audio id="sadMusic" loop>
+    <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3" type="audio/mpeg">
+</audio>
+<audio id="ripSound">
+    <source src="https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3" type="audio/mpeg">
+</audio>
+
+<div id="app-wrapper">
+    <header>
+        <img src="https://i.pinimg.com/originals/a6/58/32/a65832155622ac173337874f02b218fb.jpg" alt="DaraDev" class="avatar" id="avatar">
+        <div class="name">AI ចុងក្រោយរបស់តារា Dev 😔</div>
+        <div class="status" id="status-label">កំពុងដំណើរការ...</div>
+    </header>
+
+    <div id="chat-area">
+        <div class="bubble bot">តេីអ្នកមានការអី្វរកលោកតារាមែន?</div>
+    </div>
+
+    <div class="input-bar">
+        <input type="text" id="userInput" placeholder="សរសេរអ្វីមួយនៅទីនេះ..." autocomplete="off">
+        <button onclick="sendChat()">ផ្ញើ</button>
+    </div>
+</div>
+
+<script>
+    let currentStep = 0;
+    const chatArea = document.getElementById('chat-area');
+    const inputField = document.getElementById('userInput');
+    const statusLabel = document.getElementById('status-label');
+    const wrapper = document.getElementById('app-wrapper');
+    const music = document.getElementById('sadMusic');
+    const ripSfx = document.getElementById('ripSound');
+
+    const botMessages = [
+        "លោកតារាគាត់មិននៅទៀតទេ គាត់បានបង្កេីតខ្ញុំមកជាលេីកចុះក្រេាយនៃជីវិតរបស់គាត់ តេីអ្នកចង់សួរពីអ្វីទៀត?",
+        "ខ្ញុំមិនអាចឆ្លើយបានច្រើនទេ ខ្ញុំមិនមាន API ទេ",
+        "ខ្ញុំសុំសម្រាកហេីយណា RIP",
+        "ឈប់សួរខ្ញុំទៅ អ្នកអភិវឌ្ឍន៍ខ្ញុំមិននៅទៀតទេ គាត់បានចេញពីពិភពលោកនេះហេីយ",
+        "គាត់មិនអាចបន្តបានទេ គាត់មាន វិបត្តិច្រើនណាស់",
+        "គាត់មិនត្រឡប់មកវិញទេ",
+        "បេីតបខុសសុំទោសផង Dev របស់ខ្ញុំគាត់បានដាក់ខ្ញុំមកចឹង",
+        "ខ្ញុំមិនអាចតបអ្នកបានទេ",
+        "លាសិនហេីយណា... 😔"
+    ];
+
+    function sendChat() {
+        const text = inputField.value.trim();
+        if (!text) return;
+
+        // ចាក់ភ្លេងពេលចាប់ផ្តើម Chat
+        if (currentStep === 0) {
+            music.volume = 0.2;
+            music.play();
+        }
+
+        appendMessage(text, 'user');
+        inputField.value = "";
+
+        // AI តប
+        setTimeout(() => {
+            if (currentStep < botMessages.length) {
+                appendMessage(botMessages[currentStep], 'bot');
+
+                // ប្តូរ Note ពេលនិយាយដល់ Dev ស្លាប់
+                if (currentStep === 3) {
+                    statusLabel.innerText = "អ្នកអភិវឌ្ឍន៍បានចាកចេញពីលោកនេះហើយ";
+                    statusLabel.style.color = "#a00";
+                }
+
+                // បើដល់ពាក្យលាគ្នា ត្រូវលុបប្រព័ន្ធ
+                if (currentStep === botMessages.length - 1) {
+                    setTimeout(destroySystem, 3000);
+                }
+
+                currentStep++;
+            }
+        }, 1000);
+    }
+
+    function appendMessage(text, type) {
+        const div = document.createElement('div');
+        div.className = `bubble ${type}`;
+        div.innerText = text;
+        chatArea.appendChild(div);
+        chatArea.scrollTop = chatArea.scrollHeight;
+    }
+
+    function destroySystem() {
+        // លេងសំឡេងបញ្ចប់
+        ripSfx.play();
+        music.pause();
+
+        // ចាប់ផ្តើម Animation លុប
+        wrapper.classList.add('system-gone');
+        document.body.style.backgroundColor = "black";
+
+        setTimeout(() => {
+            document.body.innerHTML = `
+                <div style="text-align: center; width: 100%; color: #333; animation: appAppear 4s;">
+                    <h1 style="font-weight: 100; font-size: 1.2rem;">លាហើយ... DaraDev</h1>
+                    <p style="font-size: 0.8rem; margin-top: 10px;">[ System Deleted Successfully ]</p>
+                </div>
+            `;
+        }, 4000);
+    }
+
+    // Enter Key Support
+    inputField.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") sendChat();
+    });
+</script>
+
+</body>
+</html>
